@@ -86,7 +86,10 @@ export default function App() {
   const fetchBatches = async () => {
     try {
       setLoadError(false);
-      const response = await fetch('/api/batches', { cache: 'no-store' });
+      let response = await fetch('/api/batches', { cache: 'no-store' });
+      if (!response.ok) {
+        response = await fetch('/batches-cache.json', { cache: 'no-store' });
+      }
       if (!response.ok) throw new Error('Failed to load batches');
       const rawData = await response.json();
       const list = Array.isArray(rawData) ? rawData : [];
@@ -100,6 +103,20 @@ export default function App() {
       }
       setLoading(false);
     } catch {
+      try {
+        const staticResponse = await fetch('/batches-cache.json', { cache: 'no-store' });
+        if (staticResponse.ok) {
+          const staticData = await staticResponse.json();
+          if (Array.isArray(staticData) && staticData.length > 0) {
+            setBatches(staticData);
+            setLoadError(false);
+            setLoading(false);
+            return;
+          }
+        }
+      } catch {
+        // ignore static fallback errors
+      }
       try {
         const cached = JSON.parse(localStorage.getItem(BATCHES_CACHE_KEY) || '[]');
         if (Array.isArray(cached) && cached.length > 0) {
