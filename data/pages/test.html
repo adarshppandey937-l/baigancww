@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Player | PANDEY JI</title>
+    <link rel="icon" href="/pandey_ji_logo.jpg" type="image/jpeg">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        themeBg: '#0a0a0a',
+                        cardBg: '#121212',
+                        themeYellow: '#FACC15',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        syne: ['Syne', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background: #0a0a0a; color: #e5e5e5; }
+        .q-html img { max-width: 100%; height: auto; border-radius: 8px; margin: 8px 0; background: #fff; padding: 4px; }
+        .opt-btn.selected { border-color: #FACC15; background: rgba(250, 204, 21, 0.12); color: #fff; }
+        .opt-btn.correct { border-color: #22c55e; background: rgba(34, 197, 94, 0.15); color: #bbf7d0; }
+        .opt-btn.wrong { border-color: #ef4444; background: rgba(239, 68, 68, 0.15); color: #fecaca; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans">
+
+    <nav class="w-full sticky top-0 z-50 border-b border-white/5 bg-[#0a0a0a]/95 backdrop-blur-md">
+        <div class="max-w-6xl mx-auto px-4 h-[60px] flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <button onclick="goBack()" class="h-9 w-9 shrink-0 rounded-lg bg-[#121212] border border-white/10 text-stone-400 hover:text-white flex items-center justify-center">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                </button>
+                <a href="/" class="flex items-center gap-2 shrink-0">
+                    <img src="/pandey_ji_logo.jpg" alt="PANDEY JI" class="w-8 h-8 rounded-full object-cover border border-white/10">
+                    <span class="hidden sm:inline text-[15px] font-extrabold tracking-wide text-white font-syne">PANDEY <span class="text-themeYellow">JI</span></span>
+                </a>
+                <span id="nav-title" class="text-sm font-semibold text-stone-300 truncate ml-2">Loading Test...</span>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+                <div id="timer-box" class="hidden px-3 py-1.5 rounded-lg bg-[#161616] border border-white/10 text-themeYellow font-mono text-sm font-bold flex items-center gap-1.5">
+                    <i data-lucide="clock" class="w-4 h-4"></i>
+                    <span id="timer-text">00:00</span>
+                </div>
+                <button id="submit-btn" onclick="submitTest()" class="hidden px-4 py-1.5 rounded-lg bg-themeYellow hover:bg-yellow-400 text-black text-xs font-bold uppercase tracking-wider">
+                    Submit
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 py-5">
+        <div id="loading" class="py-20 text-center text-stone-400">
+            <div class="w-8 h-8 border-2 border-themeYellow border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+            Loading test questions...
+        </div>
+
+        <div id="error-box" class="hidden py-16 text-center">
+            <p id="error-msg" class="text-red-400 text-sm mb-4"></p>
+            <button onclick="goBack()" class="px-4 py-2 rounded-lg bg-[#161616] border border-white/10 text-white text-xs font-semibold">Go Back</button>
+        </div>
+
+        <!-- Test Workspace -->
+        <div id="test-workspace" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-8 flex flex-col gap-4">
+                <div class="bg-[#121212] border border-white/10 rounded-xl p-5">
+                    <div class="flex items-center justify-between mb-4 pb-3 border-b border-white/5">
+                        <span id="q-number" class="text-xs font-bold uppercase tracking-wider text-themeYellow">Question 1</span>
+                        <span id="q-marks" class="text-xs text-stone-400"></span>
+                    </div>
+                    <div id="q-text" class="q-html text-[15px] leading-relaxed text-white mb-5"></div>
+                    <div id="options-list" class="flex flex-col gap-2.5"></div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <button onclick="clearResponse()" class="px-3.5 py-2 rounded-lg bg-[#161616] border border-white/10 text-stone-300 hover:text-white text-xs font-semibold">Clear</button>
+                        <button onclick="toggleMark()" id="mark-btn" class="px-3.5 py-2 rounded-lg bg-[#161616] border border-white/10 text-purple-300 hover:border-purple-400/50 text-xs font-semibold">Mark for Review</button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="prevQuestion()" id="prev-btn" class="px-4 py-2 rounded-lg bg-[#161616] border border-white/10 text-white text-xs font-semibold disabled:opacity-40">Previous</button>
+                        <button onclick="nextQuestion()" id="next-btn" class="px-4 py-2 rounded-lg bg-themeYellow hover:bg-yellow-400 text-black text-xs font-bold">Save & Next</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Question Palette -->
+            <div class="lg:col-span-4">
+                <div class="bg-[#121212] border border-white/10 rounded-xl p-4 sticky top-20">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-3">Question Palette</h3>
+                    <div id="palette-grid" class="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-5 gap-2 mb-4"></div>
+                    <div class="grid grid-cols-2 gap-2 text-[11px] text-stone-400 pt-3 border-t border-white/5">
+                        <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-green-500/80 inline-block"></span> Answered</div>
+                        <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-purple-500/80 inline-block"></span> Marked</div>
+                        <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-[#1f1f1f] border border-white/15 inline-block"></span> Not Visited</div>
+                        <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded ring-2 ring-themeYellow inline-block"></span> Current</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result View -->
+        <div id="result-view" class="hidden flex flex-col gap-5">
+            <div class="bg-[#121212] border border-white/10 rounded-xl p-6 text-center">
+                <h2 class="text-xl font-bold text-white mb-1">Test Submitted!</h2>
+                <p id="res-subtitle" class="text-xs text-stone-400 mb-5"></p>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto">
+                    <div class="bg-[#181818] border border-white/5 rounded-lg p-3">
+                        <div id="res-score" class="text-xl font-extrabold text-themeYellow">0</div>
+                        <div class="text-[11px] text-stone-400">Score</div>
+                    </div>
+                    <div class="bg-[#181818] border border-white/5 rounded-lg p-3">
+                        <div id="res-correct" class="text-xl font-extrabold text-green-400">0</div>
+                        <div class="text-[11px] text-stone-400">Correct</div>
+                    </div>
+                    <div class="bg-[#181818] border border-white/5 rounded-lg p-3">
+                        <div id="res-wrong" class="text-xl font-extrabold text-red-400">0</div>
+                        <div class="text-[11px] text-stone-400">Wrong</div>
+                    </div>
+                    <div class="bg-[#181818] border border-white/5 rounded-lg p-3">
+                        <div id="res-acc" class="text-xl font-extrabold text-white">0%</div>
+                        <div class="text-[11px] text-stone-400">Accuracy</div>
+                    </div>
+                </div>
+            </div>
+            <div id="solutions-list" class="flex flex-col gap-4"></div>
+        </div>
+    </main>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const testCode = params.get('code') || '';
+        const testTitle = params.get('title') || 'Practice Test';
+        const durationMins = parseInt(params.get('duration') || '20', 10) || 20;
+        const batchId = params.get('batchId') || '';
+
+        document.getElementById('nav-title').textContent = testTitle;
+        document.title = `${testTitle} | Study Bee`;
+
+        let questions = [];
+        let currentIdx = 0;
+        let answers = {}; // idx -> optionKey (e.g. '1', '2', '3', '4' or 0..3)
+        let marked = {};
+        let timerInterval = null;
+        let secondsLeft = durationMins * 60;
+
+        function goBack() {
+            if (batchId) window.location.href = `content.html?id=${encodeURIComponent(batchId)}`;
+            else window.history.back();
+        }
+
+        function extractQuestions(payload) {
+            const root = payload?.data || payload || {};
+            const list = root.questions || root.questionList || root.test_questions || root.items || (Array.isArray(root) ? root : []);
+            return list.map((q, i) => {
+                const text = q.question || q.que || q.question_en || q.question_hi || q.title || `Question ${i + 1}`;
+                let opts = [];
+                if (Array.isArray(q.options)) {
+                    opts = q.options.map((o, oi) => ({
+                        key: String(o.id ?? o.key ?? oi + 1),
+                        text: typeof o === 'string' ? o : (o.text || o.option || o.value || o.name || '')
+                    }));
+                } else {
+                    const keys = ['option_1', 'option_2', 'option_3', 'option_4', 'opt1', 'opt2', 'opt3', 'opt4', 'a', 'b', 'c', 'd'];
+                    const found = [];
+                    ['1', '2', '3', '4'].forEach((n, idx) => {
+                        const val = q[`option_${n}`] ?? q[`opt${n}`] ?? q[String.fromCharCode(97 + idx)] ?? q[String.fromCharCode(65 + idx)];
+                        if (val !== undefined && val !== null && val !== '') {
+                            found.push({ key: n, text: String(val) });
+                        }
+                    });
+                    opts = found;
+                }
+                const correct = String(q.answer ?? q.correct_option ?? q.ans ?? q.correct ?? '');
+                const solution = q.solution || q.explanation || q.sol || '';
+                const marks = q.marks || q.positive_marks || 1;
+                const neg = q.negative_marks || 0;
+                return { id: q.id || i + 1, text, opts, correct, solution, marks, neg };
+            });
+        }
+
+        async function loadTest() {
+            if (!testCode) {
+                showError('Missing test code.');
+                return;
+            }
+            try {
+                let res = await fetch(`/api/test?action=start&code=${encodeURIComponent(testCode)}&type=reattempt`);
+                let data = await res.json();
+                questions = extractQuestions(data);
+                if (!questions.length) {
+                    res = await fetch(`/api/test?action=start&code=${encodeURIComponent(testCode)}`);
+                    data = await res.json();
+                    questions = extractQuestions(data);
+                }
+                if (!questions.length) {
+                    showError(data.message || data.error || 'No questions found for this test.');
+                    return;
+                }
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('test-workspace').classList.remove('hidden');
+                document.getElementById('timer-box').classList.remove('hidden');
+                document.getElementById('submit-btn').classList.remove('hidden');
+                startTimer();
+                renderQuestion();
+                renderPalette();
+            } catch (e) {
+                showError('Failed to load test: ' + e.message);
+            }
+        }
+
+        function showError(msg) {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('error-msg').textContent = msg;
+            document.getElementById('error-box').classList.remove('hidden');
+        }
+
+        function startTimer() {
+            updateTimerUI();
+            timerInterval = setInterval(() => {
+                secondsLeft--;
+                if (secondsLeft <= 0) {
+                    clearInterval(timerInterval);
+                    submitTest();
+                } else {
+                    updateTimerUI();
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            const m = Math.floor(secondsLeft / 60);
+            const s = secondsLeft % 60;
+            document.getElementById('timer-text').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function renderQuestion() {
+            const q = questions[currentIdx];
+            document.getElementById('q-number').textContent = `Question ${currentIdx + 1} of ${questions.length}`;
+            document.getElementById('q-marks').textContent = `+${q.marks} / -${q.neg}`;
+            document.getElementById('q-text').innerHTML = q.text;
+
+            const list = document.getElementById('options-list');
+            list.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D', 'E'];
+            q.opts.forEach((opt, i) => {
+                const isSelected = answers[currentIdx] === opt.key;
+                const btn = document.createElement('button');
+                btn.className = `opt-btn w-full text-left p-3.5 rounded-xl border border-white/10 bg-[#181818] hover:border-white/25 transition-all flex items-start gap-3 ${isSelected ? 'selected' : ''}`;
+                btn.onclick = () => selectOption(opt.key);
+                btn.innerHTML = `
+                    <span class="w-6 h-6 shrink-0 rounded-md bg-white/5 border border-white/10 flex items-center justify-center text-xs font-bold">${letters[i] || i + 1}</span>
+                    <span class="q-html text-sm flex-1">${opt.text}</span>
+                `;
+                list.appendChild(btn);
+            });
+
+            document.getElementById('prev-btn').disabled = currentIdx === 0;
+            document.getElementById('next-btn').textContent = currentIdx === questions.length - 1 ? 'Save' : 'Save & Next';
+            document.getElementById('mark-btn').textContent = marked[currentIdx] ? 'Unmark Review' : 'Mark for Review';
+        }
+
+        function selectOption(key) {
+            answers[currentIdx] = key;
+            renderQuestion();
+            renderPalette();
+        }
+
+        function clearResponse() {
+            delete answers[currentIdx];
+            renderQuestion();
+            renderPalette();
+        }
+
+        function toggleMark() {
+            marked[currentIdx] = !marked[currentIdx];
+            renderQuestion();
+            renderPalette();
+        }
+
+        function prevQuestion() {
+            if (currentIdx > 0) {
+                currentIdx--;
+                renderQuestion();
+                renderPalette();
+            }
+        }
+
+        function nextQuestion() {
+            if (currentIdx < questions.length - 1) {
+                currentIdx++;
+                renderQuestion();
+                renderPalette();
+            }
+        }
+
+        function renderPalette() {
+            const grid = document.getElementById('palette-grid');
+            grid.innerHTML = '';
+            questions.forEach((_, i) => {
+                const btn = document.createElement('button');
+                let cls = 'bg-[#1f1f1f] border-white/15 text-stone-300';
+                if (marked[i]) cls = 'bg-purple-600/80 border-purple-400 text-white';
+                else if (answers[i] !== undefined) cls = 'bg-green-600/80 border-green-400 text-white';
+                if (i === currentIdx) cls += ' ring-2 ring-themeYellow';
+                btn.className = `h-9 rounded-lg border text-xs font-bold transition-all ${cls}`;
+                btn.textContent = i + 1;
+                btn.onclick = () => { currentIdx = i; renderQuestion(); renderPalette(); };
+                grid.appendChild(btn);
+            });
+        }
+
+        function submitTest() {
+            if (timerInterval) clearInterval(timerInterval);
+            document.getElementById('test-workspace').classList.add('hidden');
+            document.getElementById('timer-box').classList.add('hidden');
+            document.getElementById('submit-btn').classList.add('hidden');
+            document.getElementById('result-view').classList.remove('hidden');
+
+            let correct = 0, wrong = 0, score = 0;
+            const solList = document.getElementById('solutions-list');
+            solList.innerHTML = '';
+
+            questions.forEach((q, i) => {
+                const userAns = answers[i];
+                const isCorrect = userAns !== undefined && userAns === q.correct;
+                const isWrong = userAns !== undefined && userAns !== q.correct;
+                if (isCorrect) { correct++; score += Number(q.marks || 1); }
+                else if (isWrong) { wrong++; score -= Number(q.neg || 0); }
+
+                const card = document.createElement('div');
+                card.className = 'bg-[#121212] border border-white/10 rounded-xl p-5';
+                const statusBadge = isCorrect
+                    ? '<span class="px-2 py-0.5 rounded bg-green-500/20 text-green-400 text-[11px] font-bold">Correct</span>'
+                    : (isWrong ? '<span class="px-2 py-0.5 rounded bg-red-500/20 text-red-400 text-[11px] font-bold">Wrong</span>'
+                    : '<span class="px-2 py-0.5 rounded bg-stone-700 text-stone-300 text-[11px] font-bold">Skipped</span>');
+
+                const optsHtml = q.opts.map((o, oi) => {
+                    let cls = 'border-white/10 bg-[#181818] text-stone-300';
+                    if (o.key === q.correct) cls = 'correct';
+                    else if (o.key === userAns && userAns !== q.correct) cls = 'wrong';
+                    return `<div class="p-2.5 rounded-lg border text-xs ${cls}">${String.fromCharCode(65 + oi)}. ${o.text}</div>`;
+                }).join('');
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-themeYellow">Q${i + 1}</span>
+                        ${statusBadge}
+                    </div>
+                    <div class="q-html text-sm text-white mb-3">${q.text}</div>
+                    <div class="flex flex-col gap-1.5 mb-3">${optsHtml}</div>
+                    ${q.solution ? `<div class="p-3 rounded-lg bg-[#1a1a1a] border border-white/5 text-xs text-stone-300 q-html"><strong class="text-themeYellow">Solution:</strong> ${q.solution}</div>` : ''}
+                `;
+                solList.appendChild(card);
+            });
+
+            const attempted = correct + wrong;
+            const acc = attempted ? Math.round((correct / attempted) * 100) : 0;
+            document.getElementById('res-subtitle').textContent = `${testTitle} · ${questions.length} Questions`;
+            document.getElementById('res-score').textContent = score.toFixed(2).replace(/\.00$/, '');
+            document.getElementById('res-correct').textContent = correct;
+            document.getElementById('res-wrong').textContent = wrong;
+            document.getElementById('res-acc').textContent = `${acc}%`;
+        }
+
+        lucide.createIcons();
+        loadTest();
+    </script>
+</body>
+</html>

@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Video Player | PANDEY JI</title>
+    <link rel="icon" href="https://i.ibb.co/v4k8LdYN/nexthope.png" type="image/png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <!-- Shaka Player for DASH (.mpd) support -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.3.5/shaka-player.compiled.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { themeYellow: '#FACC15' },
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            color-scheme: dark;
+        }
+
+        body {
+            background: #000;
+            color: #fff;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .video-wrapper {
+            flex: 1;
+            min-height: 0;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #000;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .video-wrapper video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            outline: none;
+            background: #000;
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+        }
+
+        .controls-wrapper {
+            flex-shrink: 0;
+            width: 100%;
+            background: #000;
+            z-index: 20;
+            padding-bottom: env(safe-area-inset-bottom, 16px);
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+            cursor: pointer;
+            height: 4px;
+            border-radius: 2px;
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            background: rgba(255, 255, 255, 0.2);
+            height: 4px;
+            border-radius: 2px;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 14px;
+            width: 14px;
+            border-radius: 50%;
+            background: #FACC15;
+            margin-top: -5px;
+            box-shadow: 0 0 10px rgba(250, 204, 21, 0.5);
+            transition: transform 0.1s;
+        }
+
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .popup-menu {
+            display: none;
+            position: absolute;
+            background: rgba(20, 20, 20, 0.95);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 12px;
+            z-index: 50;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+        }
+
+        .popup-menu.show {
+            display: flex;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        #menu-attach {
+            top: 70px;
+            left: 16px;
+            min-width: 180px;
+        }
+
+        #menu-settings {
+            bottom: 100%;
+            right: 0;
+            margin-bottom: 16px;
+            width: 220px;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .popup-menu::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .popup-menu::-webkit-scrollbar-thumb {
+            background: #444;
+            border-radius: 4px;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body class="w-full relative">
+
+    <div class="absolute top-6 left-4 sm:left-6 z-40">
+        <button id="btn-attach"
+            class="w-11 h-11 bg-[#111]/80 backdrop-blur-sm border border-white/10 rounded-xl flex items-center justify-center text-white hover:text-themeYellow transition-colors shadow-lg">
+            <i data-lucide="menu" class="w-6 h-6"></i>
+        </button>
+        <div id="menu-attach" class="popup-menu mt-2 left-0 min-w-[180px]">
+            <span class="text-[10px] uppercase tracking-wider font-bold text-stone-400 mb-1 border-b border-white/10 pb-1">Menu</span>
+            <div id="pdf-links-container" class="flex flex-col gap-2 mt-1">
+                <button onclick="history.back()" class="w-full text-left px-3 py-2.5 text-xs font-semibold rounded-lg bg-[#1a1a1a] hover:bg-themeYellow hover:text-black text-white border border-white/10 transition-colors flex items-center">
+                    <i data-lucide="arrow-left" class="w-4 h-4 mr-2"></i> Go Back
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="absolute top-6 right-4 sm:right-6 z-40">
+        <button onclick="history.back()"
+            class="w-11 h-11 bg-[#111]/80 backdrop-blur-sm border border-white/10 rounded-xl flex items-center justify-center text-white hover:text-red-500 transition-colors shadow-lg">
+            <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+    </div>
+
+    <div id="loader" class="absolute inset-0 flex flex-col items-center justify-center z-30 bg-black">
+        <div class="w-10 h-10 border-4 border-white/20 border-t-themeYellow rounded-full animate-spin"></div>
+        <p class="text-stone-400 mt-4 text-sm font-medium">Loading video...</p>
+    </div>
+
+    <div id="error-message" class="absolute inset-0 hidden flex-col items-center justify-center z-30 bg-black">
+        <p class="text-white font-semibold mb-1">Video unavailable</p>
+        <p id="error-text" class="text-stone-500 text-sm mb-5">Failed to load video.</p>
+        <button onclick="fetchVideoDetails()"
+            class="bg-themeYellow text-black px-5 py-2 rounded-xl text-sm font-bold">Retry</button>
+    </div>
+
+    <div id="video-content" class="hidden flex-col h-full w-full relative bg-black">
+
+        <div class="video-wrapper" id="player-container">
+            <video id="video-player" playsinline></video>
+
+            <div id="buffering-spinner"
+                class="absolute inset-0 flex items-center justify-center hidden pointer-events-none z-20">
+                <div class="w-12 h-12 border-4 border-white/20 border-t-themeYellow rounded-full animate-spin"></div>
+            </div>
+        </div>
+
+        <!-- Custom Controls Area -->
+        <div class="controls-wrapper px-4 sm:px-8 pt-2 pb-4 sm:pb-6 relative" id="controls-bar">
+
+            <div class="flex items-center gap-3 text-[11px] font-medium tracking-wide text-stone-300 w-full mb-3">
+                <span id="time-current" class="min-w-[35px] text-left">0:00</span>
+                <div class="relative flex-1 flex items-center">
+                    <input type="range" id="progress-bar" value="0" step="0.1" min="0" max="100">
+                </div>
+                <span id="time-duration" class="min-w-[35px] text-right">0:00</span>
+            </div>
+
+            <div class="flex justify-between items-center w-full relative">
+
+                <div class="flex items-center gap-6 md:gap-8">
+                    <button id="btn-rewind"
+                        class="text-white hover:text-themeYellow transition-transform flex flex-col items-center justify-center relative w-10 h-10">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute top-0">
+                            <path d="M3 11a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                            <path d="M3 3v5h5" />
+                        </svg>
+                        <span class="text-[9px] font-bold absolute bottom-[7px]">10</span>
+                    </button>
+
+                    <button id="btn-play-pause"
+                        class="w-14 h-14 md:w-16 md:h-16 bg-themeYellow text-black rounded-full flex items-center justify-center hover:scale-105 transition-transform shadow-[0_0_20px_rgba(250,204,21,0.4)]">
+                        <i data-lucide="play" id="icon-play" class="w-7 h-7 md:w-8 md:h-8 fill-current ml-1"></i>
+                        <i data-lucide="pause" id="icon-pause" class="w-7 h-7 md:w-8 md:h-8 fill-current hidden"></i>
+                    </button>
+
+                    <button id="btn-forward"
+                        class="text-white hover:text-themeYellow transition-transform flex flex-col items-center justify-center relative w-10 h-10">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute top-0">
+                            <path d="M21 11a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                            <path d="M21 3v5h-5" />
+                        </svg>
+                        <span class="text-[9px] font-bold absolute bottom-[7px]">10</span>
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-5 md:gap-7 text-white relative">
+                    <div class="relative">
+                        <button id="btn-settings" class="hover:text-themeYellow transition-colors p-2" title="Settings">
+                            <i data-lucide="settings" class="w-6 h-6"></i>
+                        </button>
+                        <div id="menu-settings" class="popup-menu">
+                            <span class="text-[10px] uppercase tracking-wider font-bold text-stone-400 mb-1">Playback
+                                Speed</span>
+                            <div
+                                class="flex justify-between items-center bg-black/60 p-1 rounded-lg border border-white/10 mb-2">
+                                <button
+                                    class="speed-btn px-2 py-1.5 text-[11px] font-semibold rounded hover:bg-white/10 text-white"
+                                    data-speed="0.5">0.5x</button>
+                                <button
+                                    class="speed-btn px-2 py-1.5 text-[11px] font-bold rounded bg-themeYellow text-black"
+                                    data-speed="1.0">1x</button>
+                                <button
+                                    class="speed-btn px-2 py-1.5 text-[11px] font-semibold rounded hover:bg-white/10 text-white"
+                                    data-speed="1.5">1.5x</button>
+                                <button
+                                    class="speed-btn px-2 py-1.5 text-[11px] font-semibold rounded hover:bg-white/10 text-white"
+                                    data-speed="2.0">2x</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button id="btn-fullscreen" class="hover:text-themeYellow transition-colors p-2" title="Fullscreen">
+                        <i data-lucide="maximize" id="icon-maximize" class="w-6 h-6"></i>
+                        <i data-lucide="minimize" id="icon-minimize" class="w-6 h-6 hidden"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        const urlParams = new URLSearchParams(window.location.search);
+        const courseId = urlParams.get('course_id') || urlParams.get('batchId');
+        const videoId = urlParams.get('video_id') || urlParams.get('videoId');
+
+        let shakaInstance = null;
+        let hlsInstance = null;
+        let videoToken = null;
+
+        const video = document.getElementById('video-player');
+        const container = document.getElementById('video-content');
+        const btnPlayPause = document.getElementById('btn-play-pause');
+        const iconPlay = document.getElementById('icon-play');
+        const iconPause = document.getElementById('icon-pause');
+        const btnRewind = document.getElementById('btn-rewind');
+        const btnForward = document.getElementById('btn-forward');
+        const progressBar = document.getElementById('progress-bar');
+        const timeCurrent = document.getElementById('time-current');
+        const timeDuration = document.getElementById('time-duration');
+        const btnSettings = document.getElementById('btn-settings');
+        const menuSettings = document.getElementById('menu-settings');
+        const btnAttach = document.getElementById('btn-attach');
+        const menuAttach = document.getElementById('menu-attach');
+        const btnFullscreen = document.getElementById('btn-fullscreen');
+        const iconMaximize = document.getElementById('icon-maximize');
+        const iconMinimize = document.getElementById('icon-minimize');
+        const bufferingSpinner = document.getElementById('buffering-spinner');
+
+        // Init Shaka
+        function initApp() {
+            shaka.polyfill.installAll();
+            if (shaka.Player.isBrowserSupported()) {
+                fetchVideoDetails();
+            } else {
+                showError("Browser not supported for video playback.");
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!courseId || !videoId) { showError("Invalid link. Course ID or Video ID is missing."); return; }
+            initApp();
+            setupPlayerControls();
+        });
+
+        async function fetchVideoDetails() {
+            try {
+                const response = await fetch(`/api/video?batchId=${courseId}&videoId=${videoId}`);
+                const resJson = await response.json();
+                
+                if (!response.ok) throw new Error(resJson.error || "Server returned an error");
+                
+                if (resJson && resJson.data && resJson.data.meta && resJson.data.meta.link) {
+                    const videoData = resJson.data.meta.link;
+                    renderVideoData(videoData);
+                } else {
+                    throw new Error("Invalid video data structure received.");
+                }
+            } catch (error) { 
+                showError(error.message); 
+            }
+        }
+
+        async function renderVideoData(data) {
+            document.getElementById('loader').classList.add('hidden');
+            document.getElementById('video-content').classList.remove('hidden');
+            document.getElementById('video-content').classList.add('flex');
+
+            const videoUrl = data.file_url;
+            videoToken = data.token;
+
+            if (!videoUrl) {
+                showError("Video stream link not found.");
+                return;
+            }
+
+            if (videoUrl.includes('.m3u8')) {
+                // HLS playback
+                if (Hls.isSupported()) {
+                    hlsInstance = new Hls({ maxMaxBufferLength: 30 });
+                    hlsInstance.loadSource(videoUrl);
+                    hlsInstance.attachMedia(video);
+                    hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(e => console.log("Autoplay prevented")));
+                } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                    video.src = videoUrl;
+                    video.addEventListener('loadedmetadata', function onLoaded() {
+                        video.play();
+                        video.removeEventListener('loadedmetadata', onLoaded);
+                    });
+                } else {
+                    showError("Browser does not support HLS playback.");
+                }
+            } else {
+                // MPD playback via Shaka
+                shakaInstance = new shaka.Player(video);
+                
+                // Listen for errors
+                shakaInstance.addEventListener('error', onErrorEvent);
+
+                // Configure DRM for videocrypt if token is present
+                const config = { streaming: { bufferingGoal: 30, rebufferingGoal: 2, jumpLargeGaps: true } };
+                if (videoToken) {
+                    const licenseUrl = "https://license.videocrypt.com/validateLicense?pallyconCustomdataV2=" + encodeURIComponent(videoToken);
+                    config.drm = {
+                        servers: {
+                            'com.widevine.alpha': licenseUrl,
+                            'com.microsoft.playready': licenseUrl
+                        }
+                    };
+                }
+                shakaInstance.configure(config);
+
+                try {
+                    await shakaInstance.load(videoUrl);
+                    console.log('The video has now been loaded via Shaka!');
+                    video.play();
+                } catch (e) {
+                    onError(e);
+                }
+            }
+        }
+
+        function onErrorEvent(event) {
+            onError(event.detail);
+        }
+
+        function onError(error) {
+            console.error('Error code', error.code, 'object', error);
+            showError("An error occurred loading the video stream.");
+        }
+
+        // ==========================================
+        // CUSTOM PLAYER CONTROLS HUB
+        // ==========================================
+        function formatTime(seconds) {
+            if (isNaN(seconds)) return "0:00";
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = Math.floor(seconds % 60);
+            if (h > 0) return `${h}:${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        function updateProgressColor() {
+            const val = progressBar.value;
+            progressBar.style.background = `linear-gradient(to right, #FACC15 ${val}%, rgba(255,255,255,0.2) ${val}%)`;
+        }
+
+        function setupPlayerControls() {
+
+            function togglePlay() {
+                if (video.paused) video.play(); else video.pause();
+            }
+
+            btnPlayPause.addEventListener('click', togglePlay);
+            video.addEventListener('click', () => { menuSettings.classList.remove('show'); menuAttach.classList.remove('show'); togglePlay(); });
+
+            video.addEventListener('play', () => { iconPlay.classList.add('hidden'); iconPause.classList.remove('hidden'); });
+            video.addEventListener('pause', () => { iconPause.classList.add('hidden'); iconPlay.classList.remove('hidden'); });
+            
+            video.addEventListener('timeupdate', () => {
+                if (!progressBar.matches(':active') && video.duration > 0) {
+                    progressBar.value = (video.currentTime / video.duration) * 100 || 0;
+                }
+                timeCurrent.innerText = formatTime(video.currentTime);
+                updateProgressColor();
+            });
+            
+            video.addEventListener('loadedmetadata', () => { timeDuration.innerText = formatTime(video.duration); });
+            video.addEventListener('waiting', () => bufferingSpinner.classList.remove('hidden'));
+            video.addEventListener('playing', () => bufferingSpinner.classList.add('hidden'));
+            video.addEventListener('canplay', () => bufferingSpinner.classList.add('hidden'));
+
+            progressBar.addEventListener('input', (e) => {
+                const pct = e.target.value / 100;
+                video.currentTime = pct * video.duration;
+                updateProgressColor();
+            });
+
+            btnRewind.addEventListener('click', () => {
+                video.currentTime = Math.max(0, video.currentTime - 10);
+                btnRewind.style.transform = "scale(0.85)"; setTimeout(() => btnRewind.style.transform = "scale(1)", 150);
+            });
+
+            btnForward.addEventListener('click', () => {
+                video.currentTime = Math.min(video.duration, video.currentTime + 10);
+                btnForward.style.transform = "scale(0.85)"; setTimeout(() => btnForward.style.transform = "scale(1)", 150);
+            });
+
+            document.querySelectorAll('.speed-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const speed = parseFloat(e.target.dataset.speed);
+                    video.playbackRate = speed;
+                    document.querySelectorAll('.speed-btn').forEach(b => b.className = 'speed-btn px-2 py-1.5 text-[11px] font-semibold rounded hover:bg-white/10 text-white');
+                    e.target.className = 'speed-btn px-2 py-1.5 text-[11px] font-bold rounded bg-themeYellow text-black';
+                    menuSettings.classList.remove('show');
+                });
+            });
+
+            btnSettings.addEventListener('click', (e) => { e.stopPropagation(); menuSettings.classList.toggle('show'); menuAttach.classList.remove('show'); });
+            btnAttach.addEventListener('click', (e) => { e.stopPropagation(); menuAttach.classList.toggle('show'); menuSettings.classList.remove('show'); });
+            document.addEventListener('click', (e) => {
+                if (!menuSettings.contains(e.target) && e.target !== btnSettings) menuSettings.classList.remove('show');
+                if (!menuAttach.contains(e.target) && e.target !== btnAttach) menuAttach.classList.remove('show');
+            });
+
+            btnFullscreen.addEventListener('click', () => {
+                if (!document.fullscreenElement) {
+                    if (container.requestFullscreen) container.requestFullscreen();
+                    else if (container.webkitRequestFullscreen) container.webkitRequestFullscreen();
+                } else {
+                    if (document.exitFullscreen) document.exitFullscreen();
+                    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+                }
+            });
+
+            document.addEventListener('fullscreenchange', () => {
+                if (document.fullscreenElement) {
+                    iconMaximize.classList.add('hidden');
+                    iconMinimize.classList.remove('hidden');
+                } else {
+                    iconMinimize.classList.add('hidden');
+                    iconMaximize.classList.remove('hidden');
+                }
+            });
+        }
+
+        function showError(msg) {
+            document.getElementById('loader').classList.add('hidden');
+            document.getElementById('video-content').classList.add('hidden');
+            document.getElementById('error-message').classList.remove('hidden');
+            document.getElementById('error-message').classList.add('flex');
+            document.getElementById('error-text').innerText = msg;
+        }
+    </script>
+</body>
+
+</html>

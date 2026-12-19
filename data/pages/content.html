@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Course Content | PANDEY JI</title>
+    <link rel="icon" href="/pandey_ji_logo.jpg" type="image/jpeg">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        themeBg: '#0a0a0a',
+                        cardBg: '#121212',
+                        themeYellow: '#FACC15',
+                        textDim: '#a8a29e'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        syne: ['Syne', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background: #0a0a0a; color: #e5e5e5; }
+        .row-card {
+            background: #121212;
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        .row-card:hover { border-color: rgba(255,255,255,0.12); background: #161616; }
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .tab-btn.active {
+            border-bottom: 2px solid #FACC15;
+            color: white;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans">
+
+    <nav class="w-full sticky top-0 z-50 border-b border-white/5" style="background:rgba(10,10,10,0.94);backdrop-filter:blur(14px);">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 h-[64px] flex items-center gap-3">
+            <button onclick="window.location.href='/'" class="h-9 w-9 rounded-lg bg-[#121212] border border-white/10 text-stone-400 hover:text-white hover:border-white/20 flex items-center justify-center">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            </button>
+            <a href="/" class="flex items-center gap-2.5">
+                <img src="/pandey_ji_logo.jpg" alt="PANDEY JI" class="w-8 h-8 rounded-full object-cover border border-white/10">
+                <span class="text-[15px] font-extrabold tracking-wide text-white font-syne">PANDEY <span class="text-themeYellow">JI</span></span>
+            </a>
+        </div>
+    </nav>
+
+    <main class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-5">
+        <h1 id="course-title" class="text-xl font-bold text-white mb-4 hidden">Course Content</h1>
+
+        <div id="loader" class="flex flex-col items-center justify-center py-24">
+            <div class="w-8 h-8 border-2 border-white/10 border-t-themeYellow rounded-full animate-spin mb-3"></div>
+            <p class="text-stone-500 text-sm">Loading</p>
+        </div>
+
+        <div id="error-message" class="hidden flex-col items-center justify-center py-20 text-center">
+            <p class="text-white font-semibold mb-1">Could not load this content</p>
+            <p id="error-text" class="text-stone-500 text-sm mb-5">Something went wrong.</p>
+            <button onclick="fetchContent()" class="bg-white text-black px-4 py-2 rounded-lg text-sm font-semibold">Retry</button>
+        </div>
+
+        <div id="content-container" class="hidden flex-col">
+
+            <!-- Topics Section -->
+            <section id="topics-section" class="hidden mb-5">
+                <div class="flex items-center justify-between gap-2 mb-2.5">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="layers" class="w-4 h-4 text-themeYellow"></i>
+                        <h2 class="text-sm font-semibold text-white">Topics</h2>
+                        <span id="topics-count" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/5 text-stone-400 border border-white/10">0</span>
+                    </div>
+                    <span id="active-topic-label" class="text-xs text-themeYellow font-medium truncate"></span>
+                </div>
+                <div id="topics-grid" class="flex flex-wrap gap-2"></div>
+            </section>
+
+            <!-- Chapters Filter (when available) -->
+            <section id="chapters-section" class="hidden mb-4">
+                <div class="flex items-center gap-2 mb-2">
+                    <i data-lucide="list-filter" class="w-3.5 h-3.5 text-stone-400"></i>
+                    <span class="text-xs font-medium text-stone-400">Chapters</span>
+                </div>
+                <div id="chapters-grid" class="flex items-center gap-2 overflow-x-auto hide-scroll pb-1"></div>
+            </section>
+
+            <!-- Tabs -->
+            <div class="flex border-b border-white/10 mb-5 text-stone-400 text-sm font-medium overflow-x-auto hide-scroll">
+                <button onclick="switchTab('videos')" id="tab-videos" class="tab-btn active px-4 py-2 pb-2.5 transition-colors hover:text-white whitespace-nowrap">Videos</button>
+                <button onclick="switchTab('notes')" id="tab-notes" class="tab-btn px-4 py-2 pb-2.5 transition-colors hover:text-white whitespace-nowrap">Notes/PDFs</button>
+                <button onclick="switchTab('tests')" id="tab-tests" class="tab-btn px-4 py-2 pb-2.5 transition-colors hover:text-white whitespace-nowrap">Tests</button>
+            </div>
+
+            <div id="empty-state" class="hidden flex-col items-center justify-center py-16 text-center">
+                <p class="text-white font-semibold mb-1">No content found</p>
+                <p class="text-stone-500 text-sm">This section doesn't have any items yet.</p>
+            </div>
+
+            <!-- Grids -->
+            <div id="videos-grid" class="flex flex-col gap-2.5"></div>
+            <div id="notes-grid" class="flex flex-col gap-2.5 hidden"></div>
+            <div id="tests-grid" class="flex flex-col gap-2.5 hidden"></div>
+        </div>
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const courseId = urlParams.get('id');
+        let currentTopicId = urlParams.get('topicId');
+        let currentChapterId = urlParams.get('chapterId');
+        let currentTab = 'videos';
+        let courseData = null;
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function syncUrlParams() {
+            const nextParams = new URLSearchParams();
+            if (courseId) nextParams.set('id', courseId);
+            if (currentTopicId) nextParams.set('topicId', String(currentTopicId));
+            if (currentChapterId && String(currentChapterId) !== '0') {
+                nextParams.set('chapterId', String(currentChapterId));
+            }
+            const nextUrl = `${window.location.pathname}?${nextParams.toString()}`;
+            window.history.replaceState({}, '', nextUrl);
+        }
+
+        function selectTopic(topicId) {
+            if (String(topicId) === String(courseData?.activeTopic?.id ?? currentTopicId)) return;
+            currentTopicId = String(topicId);
+            currentChapterId = null;
+            syncUrlParams();
+            fetchContent();
+        }
+
+        function selectChapter(chapterId) {
+            const nextChapter = String(chapterId) === '0' ? null : String(chapterId);
+            if (nextChapter === currentChapterId) return;
+            currentChapterId = nextChapter;
+            syncUrlParams();
+            fetchContent();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!courseId) {
+                showError("No Batch ID provided in the URL.");
+                return;
+            }
+            fetchContent();
+        });
+
+        function switchTab(tab) {
+            currentTab = tab;
+            const tabs = {
+                videos: { btn: document.getElementById('tab-videos'), grid: document.getElementById('videos-grid') },
+                notes: { btn: document.getElementById('tab-notes'), grid: document.getElementById('notes-grid') },
+                tests: { btn: document.getElementById('tab-tests'), grid: document.getElementById('tests-grid') },
+            };
+
+            Object.entries(tabs).forEach(([key, entry]) => {
+                const isActive = key === tab;
+                entry.btn.classList.toggle('active', isActive);
+                entry.grid.classList.toggle('hidden', !isActive);
+            });
+
+            const activeGrid = tabs[tab]?.grid;
+            const emptyState = document.getElementById('empty-state');
+            const isEmpty = !activeGrid || activeGrid.children.length === 0;
+            emptyState.classList.toggle('hidden', !isEmpty);
+            emptyState.classList.toggle('flex', isEmpty);
+        }
+
+        function showError(message) {
+            document.getElementById('loader').classList.add('hidden');
+            document.getElementById('content-container').classList.add('hidden');
+            document.getElementById('empty-state').classList.add('hidden');
+            document.getElementById('error-message').classList.remove('hidden');
+            document.getElementById('error-message').classList.add('flex');
+            document.getElementById('error-text').innerText = message;
+        }
+
+        function formatDurationStr(timeStr) {
+            if (!timeStr) return "";
+            if (timeStr.includes(':')) return timeStr;
+            return timeStr;
+        }
+
+        async function fetchContent() {
+            document.getElementById('loader').classList.remove('hidden');
+            document.getElementById('error-message').classList.add('hidden');
+            document.getElementById('error-message').classList.remove('flex');
+            document.getElementById('empty-state').classList.add('hidden');
+            document.getElementById('empty-state').classList.remove('flex');
+            document.getElementById('content-container').classList.add('hidden');
+
+            try {
+                let apiUrl = `/api/content?id=${encodeURIComponent(courseId)}&type=test`;
+                if (currentTopicId) apiUrl += `&topicId=${encodeURIComponent(currentTopicId)}`;
+                if (currentChapterId && String(currentChapterId) !== '0') {
+                    apiUrl += `&chapterId=${encodeURIComponent(currentChapterId)}`;
+                }
+
+                const authToken = localStorage.getItem('auth_token');
+                const headers = {};
+                if (authToken && authToken !== 'true') {
+                    headers['X-Token'] = authToken;
+                }
+
+                const response = await fetch(apiUrl, { headers });
+                const json = await response.json();
+
+                if (!response.ok) throw new Error(json.error || "Failed to fetch data from server");
+
+                if (json.pageProps) {
+                    courseData = json.pageProps;
+                    renderContents();
+                } else {
+                    throw new Error("Invalid API Response Structure");
+                }
+            } catch (error) {
+                showError(error.message);
+            }
+        }
+
+        function renderTopics(topics, activeTopic) {
+            const section = document.getElementById('topics-section');
+            const grid = document.getElementById('topics-grid');
+            const countEl = document.getElementById('topics-count');
+            const activeLabel = document.getElementById('active-topic-label');
+
+            grid.innerHTML = '';
+
+            if (!Array.isArray(topics) || topics.length === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            const activeTopicId = activeTopic?.id ?? currentTopicId ?? topics[0].id;
+            const activeTopicObj = topics.find(t => String(t.id) === String(activeTopicId));
+
+            countEl.innerText = String(topics.length);
+            activeLabel.innerText = activeTopic?.name || activeTopicObj?.topicName || '';
+            section.classList.remove('hidden');
+
+            topics.forEach(topic => {
+                const isActive = String(topic.id) === String(activeTopicId);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = isActive
+                    ? 'px-3.5 py-2 rounded-lg text-xs font-semibold bg-themeYellow text-black border border-themeYellow transition-all flex items-center gap-1.5 cursor-default'
+                    : 'px-3.5 py-2 rounded-lg text-xs font-medium bg-[#121212] text-stone-300 border border-white/10 hover:border-white/25 hover:text-white hover:bg-[#1a1a1a] transition-all flex items-center gap-1.5 cursor-pointer';
+                btn.innerHTML = `
+                    <i data-lucide="folder" class="w-3.5 h-3.5 ${isActive ? 'text-black' : 'text-themeYellow'}"></i>
+                    <span>${escapeHtml(topic.topicName || ('Topic ' + topic.id))}</span>
+                `;
+                btn.addEventListener('click', () => selectTopic(topic.id));
+                grid.appendChild(btn);
+            });
+        }
+
+        function renderChapters(chapters, activeChapter) {
+            const section = document.getElementById('chapters-section');
+            const grid = document.getElementById('chapters-grid');
+            grid.innerHTML = '';
+
+            if (!Array.isArray(chapters) || chapters.length === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            const activeChapterId = currentChapterId || activeChapter?.id || '0';
+            section.classList.remove('hidden');
+
+            chapters.forEach(chapter => {
+                const isActive = String(chapter.id) === String(activeChapterId);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = isActive
+                    ? 'px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-black whitespace-nowrap transition-all'
+                    : 'px-3 py-1.5 rounded-full text-xs font-medium bg-[#121212] text-stone-400 border border-white/10 hover:text-white hover:border-white/25 whitespace-nowrap transition-all';
+                btn.textContent = chapter.chapterName || ('Chapter ' + chapter.id);
+                btn.addEventListener('click', () => selectChapter(chapter.id));
+                grid.appendChild(btn);
+            });
+        }
+
+        function renderContents() {
+            document.getElementById('loader').classList.add('hidden');
+            const container = document.getElementById('content-container');
+            const vGrid = document.getElementById('videos-grid');
+            const nGrid = document.getElementById('notes-grid');
+            const tGrid = document.getElementById('tests-grid');
+
+            vGrid.innerHTML = '';
+            nGrid.innerHTML = '';
+            tGrid.innerHTML = '';
+
+            const classes = courseData?.batchClassData?.classes || [];
+            const notes = courseData?.notesData?.notesDetails || [];
+            const tests = courseData?.dppTests || [];
+            const topics = courseData?.topics || [];
+            const chapters = courseData?.chapters || [];
+
+            renderTopics(topics, courseData?.activeTopic);
+            renderChapters(chapters, courseData?.activeChapter);
+
+            if (courseData?.batchClassData?.batchName) {
+                const titleEl = document.getElementById('course-title');
+                titleEl.innerText = courseData.batchClassData.batchName;
+                titleEl.classList.remove('hidden');
+            }
+
+            document.getElementById('tab-videos').innerText = `Videos (${classes.length})`;
+            document.getElementById('tab-notes').innerText = `Notes/PDFs (${notes.length})`;
+            document.getElementById('tab-tests').innerText = `Tests (${tests.length})`;
+
+            container.classList.remove('hidden');
+            container.classList.add('flex');
+
+            // Render Videos
+            classes.forEach(item => {
+                const title = item.lessonName || "Untitled Class";
+                const published = item.startDateTime || "Unknown Date";
+                const videoId = item.id;
+                const thumb = item.posterUrl || "";
+
+                const card = document.createElement('div');
+                card.className = "row-card rounded-xl p-3 flex flex-col sm:flex-row gap-3";
+
+                const durationStr = formatDurationStr(item.timeDuration);
+                const durationHtml = durationStr && durationStr !== "00:00"
+                    ? `<div class="absolute bottom-1.5 right-1.5 bg-black/80 text-white text-[10px] font-medium px-1.5 py-0.5 rounded">${escapeHtml(durationStr)}</div>`
+                    : '';
+
+                const thumbHtml = thumb
+                    ? `<img src="${escapeHtml(thumb)}" class="w-full h-full object-cover" onerror="this.remove()">`
+                    : `<div class="w-full h-full flex items-center justify-center text-stone-600 bg-[#1a1a1a]"><i data-lucide="play" class="w-5 h-5"></i></div>`;
+
+                card.innerHTML = `
+                    <div class="w-full sm:w-40 aspect-video bg-black rounded-lg relative overflow-hidden flex-shrink-0 border border-white/5">
+                        ${thumbHtml}
+                        ${durationHtml}
+                    </div>
+                    <div class="flex-1 flex flex-col justify-between min-w-0">
+                        <div>
+                            <h3 class="text-sm font-semibold text-white leading-snug line-clamp-2">${escapeHtml(title)}</h3>
+                            <p class="text-xs text-stone-500 mt-1">${escapeHtml(published)}</p>
+                        </div>
+                        <div class="flex items-center gap-2 mt-3 sm:mt-2 self-start">
+                            <button type="button" class="watch-btn bg-white text-black px-3 py-1.5 rounded-md text-xs font-semibold">Watch</button>
+                        </div>
+                    </div>
+                `;
+                card.querySelector('.watch-btn').addEventListener('click', () => {
+                    window.location.href = `play.html?course_id=${encodeURIComponent(courseId)}&video_id=${encodeURIComponent(videoId)}`;
+                });
+                vGrid.appendChild(card);
+            });
+
+            // Render Notes
+            notes.forEach(item => {
+                const title = item.docTitle || "Untitled Note";
+                const published = item.publishedAt || "Unknown Date";
+                const pdfUrl = item.docUrl || "";
+
+                const card = document.createElement('div');
+                card.className = "row-card rounded-xl px-3.5 py-3 flex items-center justify-between gap-3";
+                card.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 bg-[#1a1a1a] text-stone-300 rounded-lg flex items-center justify-center flex-shrink-0 border border-white/5">
+                            <i data-lucide="file-text" class="w-4 h-4 text-themeYellow"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-semibold text-white truncate">${escapeHtml(title)}</h3>
+                            <p class="text-xs text-stone-500 mt-0.5">${escapeHtml(published)}</p>
+                        </div>
+                    </div>
+                    <button type="button" class="view-note-btn bg-white text-black px-3 py-1.5 rounded-md text-xs font-semibold flex-shrink-0">
+                        View
+                    </button>
+                `;
+                card.querySelector('.view-note-btn').addEventListener('click', () => {
+                    if (pdfUrl) window.location.href = pdfUrl;
+                });
+                nGrid.appendChild(card);
+            });
+
+            // Render Tests (dppTests)
+            tests.forEach(item => {
+                const title = item.heading || "Untitled Test";
+                const code = item.code || (`#${item.id}`);
+                const level = item.level || "";
+                const questions = item.totalQues ?? 0;
+                const duration = item.durationMins ?? 0;
+                const marks = item.tMarks ?? 0;
+                const statusText = item.lastAttempt ? `Last attempt: ${item.lastAttempt}` : (item.testStartIn || "");
+                const poster = item.poster || "";
+
+                const card = document.createElement('div');
+                card.className = "row-card rounded-xl px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+                const thumbHtml = poster
+                    ? `<img src="${escapeHtml(poster)}" class="w-10 h-10 rounded-lg object-cover border border-white/10 flex-shrink-0" onerror="this.remove()">`
+                    : `<div class="w-10 h-10 bg-[#1a1a1a] rounded-lg flex items-center justify-center flex-shrink-0 border border-white/5"><i data-lucide="clipboard-check" class="w-4 h-4 text-themeYellow"></i></div>`;
+
+                card.innerHTML = `
+                    <div class="flex items-start sm:items-center gap-3 min-w-0">
+                        ${thumbHtml}
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 mb-0.5">
+                                <span class="text-[10px] font-bold text-themeYellow uppercase">${escapeHtml(code)}</span>
+                                ${level ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white/5 text-stone-300 border border-white/10">${escapeHtml(level)}</span>` : ''}
+                            </div>
+                            <h3 class="text-sm font-semibold text-white leading-snug">${escapeHtml(title)}</h3>
+                            <p class="text-xs text-stone-400 mt-0.5">${escapeHtml(questions)} Questions · ${escapeHtml(duration)} mins · ${escapeHtml(marks)} Marks${statusText ? ' · ' + escapeHtml(statusText) : ''}</p>
+                        </div>
+                    </div>
+                    <button type="button" class="open-test-btn bg-themeYellow hover:bg-yellow-400 text-black px-3.5 py-1.5 rounded-md text-xs font-bold flex-shrink-0 self-start sm:self-center">
+                        Attempt
+                    </button>
+                `;
+                card.querySelector('.open-test-btn').addEventListener('click', () => {
+                    window.location.href = `test.html?code=${encodeURIComponent(item.code || item.id)}&title=${encodeURIComponent(item.heading || '')}&duration=${encodeURIComponent(item.durationMins || 20)}&batchId=${encodeURIComponent(courseId)}`;
+                });
+                tGrid.appendChild(card);
+            });
+
+            lucide.createIcons({ root: container });
+            switchTab(currentTab);
+        }
+    </script>
+</body>
+</html>
